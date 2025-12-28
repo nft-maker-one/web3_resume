@@ -1,0 +1,1254 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Web3 求职在线简历编 - 版本管理</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Arial', sans-serif;
+            background: #f5f5f5;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 8px;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+
+        .header {
+            background: #333;
+            color: white;
+            padding: 20px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 2rem;
+            margin-bottom: 5px;
+        }
+
+        .version-manager {
+            background: #2c3e50;
+            color: white;
+            padding: 15px 20px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .version-info {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            flex-wrap: wrap;
+        }
+
+        .version-actions {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .version-select {
+            padding: 5px 10px;
+            border: 1px solid #555;
+            border-radius: 4px;
+            background: #34495e;
+            color: white;
+            font-size: 14px;
+            min-width: 200px;
+        }
+
+        .version-select option {
+            background: #34495e;
+            color: white;
+        }
+
+        .version-btn {
+            padding: 6px 12px;
+            border: 1px solid #3498db;
+            border-radius: 4px;
+            background: #3498db;
+            color: white;
+            cursor: pointer;
+            font-size: 12px;
+            transition: all 0.2s ease;
+        }
+
+        .version-btn:hover {
+            background: #2980b9;
+            border-color: #2980b9;
+        }
+
+        .version-btn.danger {
+            background: #e74c3c;
+            border-color: #e74c3c;
+        }
+
+        .version-btn.danger:hover {
+            background: #c0392b;
+            border-color: #c0392b;
+        }
+
+        .version-btn.success {
+            background: #27ae60;
+            border-color: #27ae60;
+        }
+
+        .version-btn.success:hover {
+            background: #229954;
+            border-color: #229954;
+        }
+
+        .main-content {
+            display: grid;
+            grid-template-columns: 1fr 1px 1fr;
+            min-height: 80vh;
+        }
+
+        .editor-panel {
+            padding: 20px;
+            background: #fafafa;
+        }
+
+        .divider {
+            background: #ddd;
+        }
+
+        .preview-panel {
+            padding: 20px;
+            background: white;
+        }
+
+        .toolbar {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(100px, 1fr));
+            gap: 10px;
+            margin-bottom: 20px;
+            padding: 15px;
+            background: white;
+            border-radius: 4px;
+            border: 1px solid #ddd;
+        }
+
+        .btn {
+            padding: 8px 12px;
+            border: 1px solid #666;
+            border-radius: 4px;
+            font-size: 12px;
+            font-weight: normal;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            background: white;
+            color: #333;
+        }
+
+        .btn:hover {
+            background: #f0f0f0;
+            border-color: #333;
+        }
+
+        .btn:active {
+            background: #e0e0e0;
+        }
+
+        /* === 新增：空行按钮特殊样式 === */
+        .btn.spacing {
+            background: #f39c12;
+            border-color: #f39c12;
+            color: white;
+        }
+
+        .btn.spacing:hover {
+            background: #e67e22;
+            border-color: #e67e22;
+        }
+
+        .editor-textarea {
+            width: 100%;
+            height: 400px;
+            padding: 15px;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            font-size: 14px;
+            line-height: 1.5;
+            font-family: 'Consolas', 'Monaco', monospace;
+            resize: vertical;
+            background: white;
+        }
+
+        .editor-textarea:focus {
+            outline: none;
+            border-color: #666;
+        }
+
+        .editor-status {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 10px;
+            padding: 10px;
+            background: #ecf0f1;
+            border-radius: 4px;
+            font-size: 12px;
+            color: #7f8c8d;
+        }
+
+        .auto-save-status {
+            color: #27ae60;
+        }
+
+        /* === 新增：预览控制栏样式 === */
+        .preview-controls {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+            padding: 10px;
+            background: #f8f9fa;
+            border-radius: 4px;
+            border: 1px solid #e9ecef;
+        }
+
+        .preview-mode-toggle {
+            display: flex;
+            gap: 5px;
+        }
+
+        .toggle-btn {
+            padding: 6px 12px;
+            border: 1px solid #6c757d;
+            border-radius: 4px;
+            background: white;
+            color: #6c757d;
+            cursor: pointer;
+            font-size: 12px;
+            transition: all 0.2s ease;
+        }
+
+        .toggle-btn.active {
+            background: #007bff;
+            border-color: #007bff;
+            color: white;
+        }
+
+        .toggle-btn:hover {
+            background: #f8f9fa;
+            border-color: #007bff;
+        }
+
+        .toggle-btn.active:hover {
+            background: #0056b3;
+            border-color: #0056b3;
+        }
+
+        .page-navigation {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .page-nav-btn {
+            padding: 4px 8px;
+            border: 1px solid #6c757d;
+            border-radius: 4px;
+            background: white;
+            color: #6c757d;
+            cursor: pointer;
+            font-size: 12px;
+            transition: all 0.2s ease;
+        }
+
+        .page-nav-btn:hover {
+            background: #f8f9fa;
+            border-color: #007bff;
+        }
+
+        .page-nav-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .page-info {
+            font-size: 12px;
+            color: #6c757d;
+        }
+
+        .preview-content {
+            min-height: 400px;
+            padding: 20px;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            background: white;
+            font-family: 'Times New Roman', serif;
+            line-height: 1.6;
+            color: #000;
+            overflow: hidden;
+        }
+
+        /* === 新增：分页预览样式 === */
+        .preview-content.page-mode {
+            width: 794px;
+            height: 1123px; /* A4 size at 96 DPI */
+            max-width: 100%;
+            margin: 0 auto;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+            padding: 40px;
+            box-sizing: border-box;
+            position: relative;
+            background: white;
+        }
+
+        .preview-content.page-mode::after {
+            content: '';
+            position: absolute;
+            bottom: 10px;
+            right: 10px;
+            font-size: 10px;
+            color: #999;
+            content: 'A4 预览模式';
+        }
+
+        .page-break-indicator {
+            border-top: 2px dashed #e74c3c;
+            margin: 20px -40px;
+            position: relative;
+            height: 0;
+        }
+
+        .page-break-indicator::before {
+            content: '分页线';
+            position: absolute;
+            top: -8px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: white;
+            padding: 0 10px;
+            font-size: 10px;
+            color: #e74c3c;
+        }
+
+        /* 预览内容样式 */
+        .preview-content h1 {
+            font-size: 24px;
+            font-weight: bold;
+            color: #000;
+            margin: 20px 0 15px 0;
+            border-bottom: 2px solid #000;
+            padding-bottom: 5px;
+        }
+
+        .preview-content h2 {
+            font-size: 20px;
+            font-weight: bold;
+            color: #000;
+            margin: 18px 0 12px 0;
+            border-bottom: 1px solid #000;
+            padding-bottom: 3px;
+        }
+
+        .preview-content h3 {
+            font-size: 18px;
+            font-weight: bold;
+            color: #000;
+            margin: 15px 0 10px 0;
+        }
+
+        .preview-content h4 {
+            font-size: 16px;
+            font-weight: bold;
+            color: #000;
+            margin: 12px 0 8px 0;
+        }
+
+        .preview-content h5 {
+            font-size: 14px;
+            font-weight: bold;
+            color: #000;
+            margin: 10px 0 6px 0;
+        }
+
+        .preview-content h6 {
+            font-size: 13px;
+            font-weight: bold;
+            color: #000;
+            margin: 8px 0 5px 0;
+        }
+
+        .preview-content p {
+            margin-bottom: 10px;
+            color: #000;
+        }
+
+        .preview-content ul, .preview-content ol {
+            margin: 10px 0;
+            padding-left: 25px;
+        }
+
+        .preview-content li {
+            margin-bottom: 5px;
+        }
+
+        .preview-content ul li {
+            list-style-type: disc;
+        }
+
+        .preview-content ol li {
+            list-style-type: decimal;
+        }
+
+        .preview-content .center {
+            text-align: center;
+        }
+        
+        .preview-content .left {
+            text-align: left;
+        }
+        
+        .preview-content .right {
+            text-align: right;
+        }
+
+        .preview-content hr {
+            border: none;
+            height: 1px;
+            background-color: #000;
+            margin: 15px 0;
+        }
+
+        .preview-content strong {
+            font-weight: bold;
+        }
+
+        .preview-content em {
+            font-style: italic;
+        }
+
+        .preview-content code {
+            background-color: #f0f0f0;
+            padding: 2px 4px;
+            border-radius: 2px;
+            font-family: 'Consolas', 'Monaco', monospace;
+            font-size: 90%;
+            color: #d14;
+            border: 1px solid #e1e1e8;
+        }
+
+        .preview-content pre {
+            background-color: #f8f8f8;
+            padding: 10px;
+            border-radius: 4px;
+            overflow-x: auto;
+            margin: 10px 0;
+        }
+
+        .preview-content pre code {
+            background: none;
+            padding: 0;
+            border: none;
+            color: #333;
+        }
+
+        .preview-content blockquote {
+            border-left: 3px solid #000;
+            padding-left: 15px;
+            margin: 15px 0;
+            font-style: italic;
+        }
+
+        .preview-content a {
+            color: #000;
+            text-decoration: underline;
+        }
+
+        .preview-content table {
+            border-collapse: collapse;
+            width: 100%;
+            margin: 15px 0;
+        }
+
+        .preview-content th, .preview-content td {
+            border: 1px solid #000;
+            padding: 8px;
+            text-align: left;
+        }
+
+        .preview-content th {
+            background-color: #f0f0f0;
+            font-weight: bold;
+        }
+
+        /* === 新增：空行样式 === */
+        .preview-content .blank-line {
+            height: 1.6em;
+            margin: 0;
+        }
+
+        .footer {
+            background: #333;
+            color: white;
+            padding: 15px;
+            text-align: center;
+        }
+
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 20px;
+            color: #333;
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0,0,0,0.5);
+        }
+
+        .modal-content {
+            background-color: white;
+            margin: 10% auto;
+            padding: 20px;
+            border-radius: 8px;
+            width: 90%;
+            max-width: 500px;
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid #ddd;
+        }
+
+        .close {
+            color: #aaa;
+            font-size: 28px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        .close:hover {
+            color: black;
+        }
+
+        .form-group {
+            margin-bottom: 15px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+        }
+
+        .form-group input, .form-group textarea {
+            width: 100%;
+            padding: 8px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-size: 14px;
+        }
+
+        .form-group textarea {
+            height: 80px;
+            resize: vertical;
+        }
+
+        .modal-actions {
+            display: flex;
+            justify-content: flex-end;
+            gap: 10px;
+            margin-top: 20px;
+        }
+
+        @media (max-width: 1024px) {
+            .main-content {
+                grid-template-columns: 1fr;
+                grid-template-rows: auto auto;
+            }
+            
+            .divider {
+                height: 2px;
+                background: #ddd;
+            }
+
+            .version-manager {
+                flex-direction: column;
+                align-items: stretch;
+            }
+
+            .version-info, .version-actions {
+                justify-content: center;
+            }
+
+            /* === 新增：移动端分页预览适配 === */
+            .preview-content.page-mode {
+                width: 100%;
+                height: auto;
+                min-height: 400px;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .header h1 {
+                font-size: 1.5rem;
+            }
+
+            .toolbar {
+                grid-template-columns: repeat(2, 1fr);
+            }
+
+            .version-actions {
+                flex-direction: column;
+            }
+        }
+
+        /* === 欢迎弹窗样式 === */
+        .welcome-overlay {
+            display: none;
+            position: fixed;
+            z-index: 2000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, rgba(0,0,0,0.8), rgba(30,30,60,0.9));
+            backdrop-filter: blur(8px);
+            animation: fadeIn 0.5s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        @keyframes slideUp {
+            from {
+                opacity: 0;
+                transform: translateY(50px) scale(0.95);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0) scale(1);
+            }
+        }
+
+        .welcome-modal {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: linear-gradient(145deg, #ffffff, #f8f9fa);
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            max-width: 600px;
+            width: 90%;
+            max-height: 90vh;
+            overflow-y: auto;
+            animation: slideUp 0.6s ease;
+        }
+
+        .welcome-header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            border-radius: 20px 20px 0 0;
+            text-align: center;
+            position: relative;
+        }
+
+        .welcome-header::before {
+            content: '✨';
+            position: absolute;
+            top: 20px;
+            left: 30px;
+            font-size: 30px;
+            animation: twinkle 2s infinite;
+        }
+
+        @keyframes twinkle {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.6; transform: scale(1.2); }
+        }
+
+        .welcome-header h2 {
+            margin: 0;
+            font-size: 28px;
+            font-weight: bold;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.2);
+        }
+
+        .welcome-header p {
+            margin: 10px 0 0;
+            opacity: 0.95;
+            font-size: 14px;
+        }
+
+        .welcome-content {
+            padding: 30px;
+        }
+
+        .welcome-section {
+            margin-bottom: 25px;
+        }
+
+        .welcome-section h3 {
+            color: #667eea;
+            font-size: 18px;
+            margin: 0 0 15px 0;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .welcome-section h3::before {
+            content: '▶';
+            font-size: 12px;
+        }
+
+        .welcome-section p {
+            color: #555;
+            line-height: 1.8;
+            margin: 0 0 10px 0;
+        }
+
+        .welcome-section ul {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+        }
+
+        .welcome-section ul li {
+            padding: 8px 0;
+            color: #666;
+            display: flex;
+            align-items: flex-start;
+            gap: 8px;
+        }
+
+        .welcome-section ul li::before {
+            content: '✓';
+            color: #27ae60;
+            font-weight: bold;
+            flex-shrink: 0;
+        }
+
+        .social-links {
+            display: flex;
+            gap: 15px;
+            margin-top: 15px;
+        }
+
+        .social-link {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            padding: 12px 20px;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            text-decoration: none;
+            border-radius: 10px;
+            transition: all 0.3s ease;
+            font-weight: 500;
+            box-shadow: 0 4px 15px rgba(102, 126, 234, 0.3);
+        }
+
+        .social-link:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(102, 126, 234, 0.5);
+        }
+
+        .social-link.bilibili {
+            background: linear-gradient(135deg, #00a1d6, #fb7299);
+        }
+
+        .social-link.github {
+            background: linear-gradient(135deg, #24292e, #4a5568);
+        }
+
+        .disclaimer-box {
+            background: #fff3cd;
+            border-left: 4px solid #ffc107;
+            padding: 15px;
+            border-radius: 8px;
+            margin-top: 15px;
+        }
+
+        .disclaimer-box p {
+            color: #856404;
+            margin: 0;
+            font-size: 13px;
+        }
+
+        .welcome-actions {
+            display: flex;
+            justify-content: center;
+            padding: 0 30px 30px;
+        }
+
+        .welcome-btn {
+            padding: 15px 50px;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            border: none;
+            border-radius: 50px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .welcome-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 25px rgba(102, 126, 234, 0.6);
+        }
+
+        .welcome-btn:active {
+            transform: translateY(0);
+        }
+
+        /* === 打赏功能样式 === */
+        .donation-section {
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            padding: 40px 20px;
+            margin-top: 20px;
+        }
+
+        .donation-container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .donation-title {
+            text-align: center;
+            color: #333;
+            font-size: 24px;
+            margin-bottom: 30px;
+            font-weight: bold;
+        }
+
+        .donation-title::before {
+            content: '☕ ';
+        }
+
+        .donation-cards {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 25px;
+            margin-bottom: 20px;
+        }
+
+        .donation-card {
+            background: white;
+            border-radius: 15px;
+            padding: 25px;
+            box-shadow: 0 8px 20px rgba(0,0,0,0.1);
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .donation-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 4px;
+            background: linear-gradient(90deg, #667eea, #764ba2);
+        }
+
+        .donation-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 12px 30px rgba(0,0,0,0.15);
+        }
+
+        .donation-card h3 {
+            color: #667eea;
+            margin: 0 0 15px 0;
+            font-size: 18px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .donation-qr {
+            text-align: center;
+            margin: 20px 0;
+        }
+
+        .donation-qr img {
+            max-width: 200px;
+            width: 100%;
+            border-radius: 10px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+        }
+
+        .donation-address {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 8px;
+            margin-top: 15px;
+            word-break: break-all;
+            font-family: 'Consolas', monospace;
+            font-size: 12px;
+            color: #555;
+            position: relative;
+        }
+
+        .copy-btn {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            padding: 5px 12px;
+            background: #667eea;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            font-size: 11px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .copy-btn:hover {
+            background: #764ba2;
+        }
+
+        .copy-btn:active {
+            transform: scale(0.95);
+        }
+
+        .donation-note {
+            text-align: center;
+            color: #888;
+            font-size: 14px;
+            margin-top: 20px;
+            font-style: italic;
+        }
+
+        @media (max-width: 768px) {
+            .social-links {
+                flex-direction: column;
+            }
+
+            .donation-cards {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header class="header">
+            <h1>Web3简历编辑器</h1>
+            <p>支持Markdown语法的专业简历制作工具 - 版本管理功能</p>
+        </header>
+
+        <div class="version-manager">
+            <div class="version-info">
+                <span>当前版本:</span>
+                <select class="version-select" id="versionSelect">
+                    <option value="">选择历史版本</option>
+                </select>
+                <span id="currentVersionInfo">未保存版本</span>
+            </div>
+            <div class="version-actions">
+                <button class="version-btn success" onclick="saveNewVersion()">保存新版本</button>
+                <button class="version-btn" onclick="loadSelectedVersion()">加载选中版本</button>
+                <button class="version-btn" onclick="exportSelectedVersion()">导出选中版本</button>
+                <button class="version-btn danger" onclick="deleteSelectedVersion()">删除选中版本</button>
+                <button class="version-btn" onclick="showVersionHistory()">版本历史</button>
+            </div>
+        </div>
+
+        <div class="main-content">
+            <div class="editor-panel">
+                <div class="toolbar">
+                    <button class="btn" onclick="insertText('# ', '')">H1标题</button>
+                    <button class="btn" onclick="insertText('## ', '')">H2标题</button>
+                    <button class="btn" onclick="insertText('### ', '')">H3标题</button>
+                    <button class="btn" onclick="insertText('**', '**', true)">粗体</button>
+                    <button class="btn" onclick="insertText('*', '*', true)">斜体</button>
+                    <button class="btn" onclick="insertText('[center]', '[/center]', true)">居中</button>
+                    <button class="btn" onclick="insertText('[left]', '[/left]', true)">左对齐</button>
+                    <button class="btn" onclick="insertText('[right]', '[/right]', true)">右对齐</button>
+                    <button class="btn" onclick="insertText('---\n', '')">分割线</button>
+                    <button class="btn" onclick="insertText('- ', '')">无序列表</button>
+                    <button class="btn" onclick="insertText('1. ', '')">有序列表</button>
+                    <button class="btn" onclick="insertInlineCode()">行内代码</button>
+                    <button class="btn" onclick="insertText('> ', '')">引用</button>
+                    <!-- === 新增：空行按钮 === -->
+                    <button class="btn spacing" onclick="insertBlankLine()">插入空行</button>
+                    <button class="btn spacing" onclick="insertMultipleBlankLines()">插入多行空白</button>
+                    <button class="btn" onclick="exportPDF()">导出PDF</button>
+                </div>
+
+                <textarea class="editor-textarea" id="editor" placeholder="在这里输入你的简历内容，支持完整的Markdown语法...
+
+示例内容：
+[center]
+# 张三
+**软件工程师** | 138-0000-0000 | zhangsan@email.com
+[/center]
+
+---
+
+## 个人简介
+
+热爱编程的**软件工程师**，具有*3年前端开发经验*，擅长现代化Web应用开发。
+
+## 工作经验
+
+### OKX - 前端工程师
+**时间：** 2021年6月 - 2024年3月
+
+主要职责：
+- 负责公司官网的设计和开发
+- 使用`Vue.js`和`React`开发多个项目
+- 优化网站性能，提升用户体验50%
+
+> 获得了2023年度最佳员工奖
+
+## 技能清单
+
+### 前端技术
+1. **HTML5/CSS3** - 精通响应式设计
+2. **JavaScript** - ES6+语法熟练
+3. **Vue.js** - 2年项目经验
+4. **React** - 1年项目经验
+
+### 后端技术
+- Node.js
+- Python
+- Java
+
+## 教育经历
+
+**北京大学** | 计算机科学与技术 | 本科 | 2017-2021
+
+主要课程：
+- 区块链
+- 软件工程
+- 数据库系统
+
+提示：
+- 使用[blank]插入单个空行
+- 使用[blank:n]插入n个空行（如[blank:3]插入3个空行）
+- 点击"插入空行"按钮快速添加空行
+- 点击"插入多行空白"按钮批量添加空行"></textarea>
+
+                <div class="editor-status">
+                    <span>字数: <span id="wordCount">0</span></span>
+                    <span class="auto-save-status" id="autoSaveStatus">自动保存: 关闭</span>
+                </div>
+            </div>
+
+            <div class="divider"></div>
+
+            <div class="preview-panel">
+                <!-- === 新增：预览控制栏 === -->
+                <div class="preview-controls">
+                    <div class="preview-mode-toggle">
+                        <button class="toggle-btn active" id="normalModeBtn" onclick="setPreviewMode('normal')">普通预览</button>
+                        <button class="toggle-btn" id="pageModeBtn" onclick="setPreviewMode('page')">分页预览</button>
+                    </div>
+                    <div class="page-navigation" id="pageNavigation" style="display: none;">
+                        <button class="page-nav-btn" id="prevPageBtn" onclick="navigatePage(-1)">&lt;</button>
+                        <span class="page-info" id="pageInfo">第 1 页，共 1 页</span>
+                        <button class="page-nav-btn" id="nextPageBtn" onclick="navigatePage(1)">&gt;</button>
+                    </div>
+                </div>
+
+                <div class="preview-content" id="preview">
+                    <div style="text-align: center; color: #666; padding: 30px;">
+                        <h3>在左侧编辑器中输入内容</h3>
+                        <p>支持完整的Markdown语法和标签增强效果</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="loading" id="loading">
+            <h3>正在生成PDF，请稍候...</h3>
+        </div>
+
+        <!-- 保存版本模态框 -->
+        <div id="saveVersionModal" class="modal">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h3>保存新版本</h3>
+                    <span class="close" onclick="closeSaveVersionModal()">&times;</span>
+                </div>
+                <div class="form-group">
+                    <label for="versionName">版本名称:</label>
+                    <input type="text" id="versionName" placeholder="请输入版本名称 (如: 初版简历, 技术岗位版本等)">
+                </div>
+                <div class="form-group">
+                    <label for="versionDescription">版本描述:</label>
+                    <textarea id="versionDescription" placeholder="请输入版本描述 (可选)"></textarea>
+                </div>
+                <div class="modal-actions">
+                    <button class="version-btn" onclick="closeSaveVersionModal()">取消</button>
+                    <button class="version-btn success" onclick="confirmSaveVersion()">保存</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- 版本历史模态框 -->
+        <div id="versionHistoryModal" class="modal">
+            <div class="modal-content" style="max-width: 800px;">
+                <div class="modal-header">
+                    <h3>版本历史</h3>
+                    <span class="close" onclick="closeVersionHistoryModal()">&times;</span>
+                </div>
+                <div id="versionHistoryList">
+                    <!-- 版本历史列表将动态生成 -->
+                </div>
+                <div class="modal-actions">
+                    <button class="version-btn" onclick="closeVersionHistoryModal()">关闭</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- === 新增：多行空白插入模态框 === -->
+        <div id="blankLinesModal" class="modal">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h3>插入多行空白</h3>
+                    <span class="close" onclick="closeBlankLinesModal()">&times;</span>
+                </div>
+                <div class="form-group">
+                    <label for="blankLinesCount">空行数量:</label>
+                    <input type="number" id="blankLinesCount" min="1" max="20" value="3" placeholder="请输入要插入的空行数量">
+                </div>
+                <div class="modal-actions">
+                    <button class="version-btn" onclick="closeBlankLinesModal()">取消</button>
+                    <button class="version-btn success" onclick="confirmInsertBlankLines()">插入</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- === 打赏区域 === -->
+        <div class="donation-section">
+            <div class="donation-container">
+                <h2 class="donation-title">如果这个工具对你有帮助，欢迎打赏支持</h2>
+                <div class="donation-cards">
+                    <div class="donation-card">
+                        <h3>💚 微信赞赏</h3>
+                        <div class="donation-qr">
+                            <img src="./imgs/wechat_pay.jpg" alt="微信赞赏码" onerror="this.parentElement.innerHTML='<p style=\'color:#999;padding:20px;\'>二维码加载失败</p>'">
+                        </div>
+                        <p style="text-align: center; color: #888; font-size: 13px;">扫码支持开发者</p>
+                    </div>
+
+                    <div class="donation-card">
+                        <h3>🔷 Solana (SOL)</h3>
+                        <p style="color: #888; font-size: 13px; margin-bottom: 10px;">支持SOL、USDT、USDC等SPL代币</p>
+                        <div class="donation-address">
+                            <button class="copy-btn" onclick="copyAddress('solana')">复制</button>
+                            <div id="solana-address" style="padding-right: 60px;">
+                                DCHN47F91mCpC7zMvjfWe96MMouZJoSdwcWMF9zV16FF
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="donation-card">
+                        <h3>💎 以太坊 (ETH)</h3>
+                        <p style="color: #888; font-size: 13px; margin-bottom: 10px;">支持ETH、USDT、USDC等ERC-20代币</p>
+                        <div class="donation-address">
+                            <button class="copy-btn" onclick="copyAddress('ethereum')">复制</button>
+                            <div id="ethereum-address" style="padding-right: 60px;">
+                                0xfE90B1fC9d2E7865Af29A51cd44061e00319bce1
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <p class="donation-note">您的支持是我持续开发的动力 ❤️</p>
+            </div>
+        </div>
+
+        <footer class="footer">
+            <p>&copy;  Web3 简历编辑器 | 支持完整Markdown语法和版本管理</p>
+        </footer>
+    </div>
+
+    <!-- === 欢迎弹窗 === -->
+    <div class="welcome-overlay" id="welcomeOverlay">
+        <div class="welcome-modal">
+            <div class="welcome-header">
+                <h2>欢迎使用在线简历编辑器</h2>
+                <p>专业的Markdown简历制作工具</p>
+            </div>
+            <div class="welcome-content">
+                <div class="welcome-section">
+                    <h3>工具介绍</h3>
+                    <p>这是一款基于Markdown的在线简历编辑器，帮助您快速创建专业的简历文档。</p>
+                    <ul>
+                        <li>支持完整Markdown语法和自定义标签</li>
+                        <li>实时预览和分页预览功能</li>
+                        <li>版本管理，可保存多个简历版本</li>
+                        <li>一键导出为PDF格式</li>
+                        <li>支持链接点击功能</li>
+                        <li>本地自动保存，防止数据丢失</li>
+                    </ul>
+                </div>
+
+                <div class="welcome-section">
+                    <h3>关注我</h3>
+                    <p>如果你喜欢这个工具，欢迎关注我的社交媒体获取更多内容：</p>
+                    <div class="social-links">
+                        <a href="https://space.bilibili.com/3493144880482743?spm_id_from=333.1007.0.0" target="_blank" class="social-link bilibili">
+                            <span>📺</span>
+                            <span>Bilibili</span>
+                        </a>
+                        <a href="https://github.com/nft-maker-one" target="_blank" class="social-link github">
+                            <span>💻</span>
+                            <span>GitHub</span>
+                        </a>
+                    </div>
+                </div>
+
+                <div class="welcome-section">
+                    <h3>法律声明</h3>
+                    <div class="disclaimer-box">
+                        <p><strong>免责声明：</strong>本工具仅供个人学习和使用。使用本工具生成的简历内容由用户自行负责，开发者不对简历内容的真实性、准确性或完整性承担任何法律责任。用户应确保简历内容的真实性，不得包含虚假信息或侵犯他人权益的内容。使用本工具即表示您同意自行承担因使用本工具而产生的所有风险和责任。</p>
+                    </div>
+                </div>
+            </div>
+            <div class="welcome-actions">
+                <button class="welcome-btn" onclick="closeWelcomeModal()">我已了解，开始使用</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="resume.js">
+       
+    </script>
+</body>
+</html>
